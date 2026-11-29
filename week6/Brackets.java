@@ -1,0 +1,2 @@
+import java.util.*;
+public class Brackets {public static boolean isValid(String s){Deque<Character> stack=new ArrayDeque<>();for(char c:s.toCharArray()){if(c=='('||c=='['||c=='{')stack.push(c);else{if(stack.isEmpty())return false;char a=stack.pop();if(!(a=='('&&c==')'||a=='['&&c==']'||a=='{'&&c=='}'))return false;}}return stack.isEmpty();}public static void main(String[]args){System.out.println(isValid(new Scanner(System.in).nextLine()));}}

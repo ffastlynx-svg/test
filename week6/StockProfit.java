@@ -1,0 +1,2 @@
+import java.util.*;
+public class StockProfit {public static long maxProfit(List<Integer>a){long min=Long.MAX_VALUE,best=0;for(int x:a){if(min!=Long.MAX_VALUE)best=Math.max(best,x-min);min=Math.min(min,x);}return best;}public static void main(String[]args){List<Integer>a=new ArrayList<>();for(String x:new Scanner(System.in).nextLine().split(","))a.add(Integer.parseInt(x.trim()));System.out.println(maxProfit(a));}}

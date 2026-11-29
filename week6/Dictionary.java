@@ -1,0 +1,2 @@
+import java.util.*;
+public class Dictionary {public static void main(String[]args){Scanner s=new Scanner(System.in);int n=Integer.parseInt(s.nextLine().trim());Map<String,Set<String>> m=new TreeMap<>();for(int i=0;i<n;i++){String[] a=s.nextLine().split(" - ",2);for(String word:a[1].split(", "))m.computeIfAbsent(word,k->new TreeSet<>()).add(a[0]);}System.out.println(m.size());m.forEach((k,v)->System.out.println(k+" - "+String.join(", ",v)));}}

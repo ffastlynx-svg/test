@@ -1,0 +1,2 @@
+import java.util.*;import java.util.stream.*;
+public class MostFrequent {public static void mostFrequent(String s){s.codePoints().boxed().collect(Collectors.groupingBy(x->x,Collectors.counting())).entrySet().stream().max(Map.Entry.comparingByValue()).ifPresentOrElse(e->System.out.println("['"+new String(Character.toChars(e.getKey()))+"', "+e.getValue()+"]"),()->System.out.println("Строка пуста"));}public static void main(String[]args){mostFrequent(new Scanner(System.in).nextLine());}}

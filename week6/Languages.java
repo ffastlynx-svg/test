@@ -1,0 +1,2 @@
+import java.util.*;
+public class Languages {public static void main(String[]args){Scanner s=new Scanner(System.in);int n=Integer.parseInt(s.nextLine().trim());Set<String> all=new TreeSet<>(),any=new TreeSet<>();for(int i=0;i<n;i++){int k=Integer.parseInt(s.nextLine().trim());Set<String> one=new TreeSet<>();for(int j=0;j<k;j++)one.add(s.nextLine().trim());if(i==0)all.addAll(one);else all.retainAll(one);any.addAll(one);}System.out.println(all.size());all.forEach(System.out::println);System.out.println(any.size());any.forEach(System.out::println);}}

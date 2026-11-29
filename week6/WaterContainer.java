@@ -1,0 +1,2 @@
+import java.util.*;
+public class WaterContainer {public static long maxWater(List<Integer>a){int l=0,r=a.size()-1;long best=0;while(l<r){best=Math.max(best,(long)(r-l)*Math.min(a.get(l),a.get(r)));if(a.get(l)<=a.get(r))l++;else r--;}return best;}public static void main(String[]args){List<Integer>a=new ArrayList<>();for(String x:new Scanner(System.in).nextLine().split(",")){int v=Integer.parseInt(x.trim());if(v<0)throw new IllegalArgumentException("Отрицательная высота");a.add(v);}System.out.println(maxWater(a));}}

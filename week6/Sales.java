@@ -1,0 +1,2 @@
+import java.util.*;
+public class Sales {public static void main(String[]args){Scanner s=new Scanner(System.in);Map<String,Map<String,Long>>m=new TreeMap<>();while(s.hasNextLine()){String line=s.nextLine().trim();if(line.isEmpty())continue;String[]a=line.split("\\s+");m.computeIfAbsent(a[0],k->new TreeMap<>()).merge(a[1],Long.parseLong(a[2]),Long::sum);}m.forEach((k,v)->{System.out.println(k+":");v.forEach((p,q)->System.out.println(p+" "+q));});}}
