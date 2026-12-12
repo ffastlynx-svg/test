@@ -119,22 +119,9 @@ jobs:
           unzip -l dataset.zip
           unzip -q dataset.zip -d data
           find data -iname '*.csv' -type f -print
-          python - <<'PY'
-          import pathlib,shutil
-          files=list(pathlib.Path("data").rglob("*.csv"))
-          assert files, "No CSV in archive"
-          if len(files)==1:
-              pathlib.Path("dataset.csv").symlink_to(files[0])
-          else:
-              # Preserve header at most once; all files must share schema.
-              with open("dataset.csv","wb") as out:
-                  for i,p in enumerate(files):
-                      with p.open("rb") as src:
-                          first=src.readline()
-                          if i==0 or b"price" not in first.lower():out.write(first)
-                          shutil.copyfileobj(src,out)
-          PY
-          java -Xmx1g -Djava.awt.headless=true HousePrices dataset.csv real-out 4
+          find data -iname '*.csv' -type f | sort | head -3
+          head -1 data/pp-1995.csv/pp-1995.csv
+          java -Xmx1g -Djava.awt.headless=true HousePrices data real-out 4
       - uses: actions/upload-artifact@v4
         with:
           name: week12-kaggle
