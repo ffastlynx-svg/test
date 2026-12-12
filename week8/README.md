@@ -8,4 +8,4 @@ Gradle: `gradle clean build` → `java -jar build/libs/fibonacci-1.0-all.jar 35`
 
 Программа формирует measurements.json (Jackson) и fibonacci.png (JFreeChart); Lombok генерирует конструктор и геттеры Measurement на этапе компиляции, поэтому не требуется в runtime. Все runtime-зависимости включены в fat JAR. Очистка удаляет результаты и стандартные каталоги сборки.
 
-**Статус:** конфигурации подготовлены, но Maven и Gradle отсутствуют в доступной среде; сборка и запуск не проверены. Для отчета необходимо выполнить обе последовательности команд и приложить фактические скриншоты.
+**Статус:** обе сборки, запуск fat JAR, манифест, наличие runtime-зависимостей, создание JSON и PNG и очистка проверены через GitHub Actions (JDK 17, Ubuntu). Журнал: https://github.com/ffastlynx-svg/test/actions/runs/49030062788
