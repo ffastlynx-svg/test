@@ -1,0 +1,55 @@
+name: Week 8 build verification
+on:
+  push:
+    paths:
+      - 'week8/**'
+      - '.github/workflows/week8.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        system: [maven, gradle]
+    defaults:
+      run:
+        working-directory: week8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: matrix.system == 'gradle'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Build, run and clean
+        shell: bash
+        run: |
+          set -euxo pipefail
+          if [ "${{ matrix.system }}" = maven ]; then
+            mvn -B clean package
+            artifact=target/fibonacci-1.0-all.jar
+            cleanup=(mvn -B clean)
+            build_dir=target
+          else
+            gradle --no-daemon clean build
+            artifact=build/libs/fibonacci-1.0-all.jar
+            cleanup=(gradle --no-daemon clean)
+            build_dir=build
+          fi
+          jar tf "$artifact" > /tmp/entries.txt
+          grep -q '^com/fasterxml/jackson/databind/ObjectMapper.class$' /tmp/entries.txt
+          grep -q '^org/jfree/chart/JFreeChart.class$' /tmp/entries.txt
+          unzip -p "$artifact" META-INF/MANIFEST.MF
+          java -Djava.awt.headless=true -jar "$artifact" 35 | tee /tmp/fibonacci.log
+          grep -q '^35 9227465 ' /tmp/fibonacci.log
+          test -s measurements.json
+          test -s fibonacci.png
+          "${cleanup[@]}"
+          test ! -e "$build_dir"
+          test ! -e measurements.json
+          test ! -e fibonacci.png
