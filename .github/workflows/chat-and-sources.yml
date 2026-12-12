@@ -1,0 +1,70 @@
+name: Java chat clients and source archive
+on:
+  push:
+    paths:
+      - '.github/workflows/chat-and-sources.yml'
+      - 'week14/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test two actual Java clients
+        working-directory: week14
+        run: |
+          javac *.java
+          python - <<'PY'
+          import subprocess, time, threading, queue
+          def start(args):
+              p=subprocess.Popen(["java",*args],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
+              q=queue.Queue()
+              def read():
+                  for line in p.stdout:
+                      q.put(line.strip())
+              threading.Thread(target=read,daemon=True).start()
+              return p,q
+          def expect(q,word,label):
+              until=time.monotonic()+12
+              while True:
+                  line=q.get(timeout=max(0.1,until-time.monotonic()))
+                  print(label+": "+line,flush=True)
+                  if word in line:return
+          def send(p,s):
+              p.stdin.write(s+"\n");p.stdin.flush()
+          processes=[]
+          try:
+              server,sq=start(["ChatServer","5000"]);processes.append(server)
+              expect(sq,"Server listening","server")
+              a,aq=start(["ChatClient","localhost","5000","Anna"]);processes.append(a)
+              expect(aq,"Anna joined","Anna")
+              b,bq=start(["ChatClient","localhost","5000","Ivan"]);processes.append(b)
+              expect(aq,"Ivan joined","Anna");expect(bq,"Ivan joined","Ivan")
+              send(a,"Привет, Иван!");expect(bq,"Anna: Привет, Иван!","Ivan")
+              send(b,"Привет, Анна!");expect(aq,"Ivan: Привет, Анна!","Anna")
+              send(b,"/users");expect(bq,"Online: 2","Ivan")
+              send(b,"/quit");assert b.wait(timeout=10)==0
+              expect(aq,"Ivan left","Anna")
+              send(a,"/quit");assert a.wait(timeout=10)==0
+              print("PASS: both Java clients; bidirectional messages, users, disconnect")
+          finally:
+              for p in processes:
+                  if p.poll() is None:p.terminate()
+          PY
+      - name: Prepare source archives
+        run: |
+          mkdir -p sources
+          for n in 9 10 11 12 14; do
+            git archive --format=zip -o "sources/Code$n.zip" HEAD "week$n"
+          done
+          git archive --format=zip -o sources/Code13.zip HEAD week12 week13
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weeks9-14-source-zips
+          path: sources/
