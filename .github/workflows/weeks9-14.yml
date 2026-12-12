@@ -1,0 +1,190 @@
+name: Weeks 9-14 verification
+on:
+  push:
+    paths:
+      - 'week9/**'
+      - 'week10/**'
+      - 'week11/**'
+      - 'week12/**'
+      - 'week13/**'
+      - 'week14/**'
+      - '.github/workflows/weeks9-14.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  week9:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        system: [maven, gradle]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: matrix.system == 'gradle'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Regression tests on original week 8
+        if: matrix.system == 'maven'
+        run: |
+          cp -r week9/src/test week8/src/
+          cp week9/pom.xml week8/pom.xml
+          cd week8
+          set +e
+          mvn -B test
+          status=$?
+          set -e
+          test "$status" -ne 0
+      - name: Test and build week 9
+        working-directory: week9
+        run: |
+          if [ "${{ matrix.system }}" = maven ]; then
+            mvn -B clean package
+            java -Djava.awt.headless=true -jar target/fibonacci-1.0-all.jar 12
+          else
+            gradle --no-daemon clean fatJar
+            java -Djava.awt.headless=true -jar build/libs/fibonacci-1.0-all.jar 12
+          fi
+          test -s measurements.json
+          test -s fibonacci.png
+  week10:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          cd week10
+          mvn -B clean test
+          java -cp target/classes StackDemo
+  week11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          cd week11
+          javac *.java
+          java Trapezoid 0 2 1000000 4
+          java Trapezoid 0 2 1000000 1
+          printf 'AABB' > small.bin
+          java -Xmx64m ParallelEntropy small.bin 4
+          RAM=$(awk '/MemTotal:/{print $2*1024}' /proc/meminfo | awk '{printf "%.0f",$1}')
+          echo "RAM bytes=$RAM"
+          truncate -s "$((RAM*2))" large.bin
+          stat -c 'Logical bytes=%s; disk blocks=%b' large.bin
+          java -Xmx64m ParallelEntropy large.bin 4
+          rm large.bin small.bin
+  week12:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          cd week12
+          javac *.java
+          java PrimeBenchmark 30000 4
+          java -Djava.awt.headless=true HousePrices sample.csv out 4
+          cat out/max_prices.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: week12-control
+          path: week12/out
+  week12-dataset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download original Kaggle data and analyse
+        run: |
+          cd week12
+          javac *.java
+          curl -fL --retry 1 --max-time 180 'https://www.kaggle.com/api/v1/datasets/download/dmaso01dsta/house-price-data-england-wales-1995-to-2019' -o dataset.zip
+          unzip -l dataset.zip
+          unzip -q dataset.zip -d data
+          find data -iname '*.csv' -type f -print
+          python - <<'PY'
+          import pathlib,shutil
+          files=list(pathlib.Path("data").rglob("*.csv"))
+          assert files, "No CSV in archive"
+          if len(files)==1:
+              pathlib.Path("dataset.csv").symlink_to(files[0])
+          else:
+              # Preserve header at most once; all files must share schema.
+              with open("dataset.csv","wb") as out:
+                  for i,p in enumerate(files):
+                      with p.open("rb") as src:
+                          first=src.readline()
+                          if i==0 or b"price" not in first.lower():out.write(first)
+                          shutil.copyfileobj(src,out)
+          PY
+          java -Xmx1g -Djava.awt.headless=true HousePrices dataset.csv real-out 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: week12-kaggle
+          path: week12/real-out
+  week13:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd week13
+          docker compose build
+          docker compose run --rm primes
+          docker compose run --rm prices
+          cat output/max_prices.csv
+          test -s output/year-1995.png
+          docker compose down
+  week14:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          cd week14
+          javac *.java
+          java ChatServer 5000 > server.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          sleep 1
+          python - <<'PY'
+          import socket
+          def connect(name):
+              s=socket.create_connection(("127.0.0.1",5000),timeout=5)
+              f=s.makefile("r",encoding="utf-8")
+              s.sendall((name+"\n").encode())
+              return s,f
+          def expect(f,word):
+              while True:
+                  line=f.readline()
+                  assert line, word
+                  print(line.strip())
+                  if word in line:return
+          a,af=connect("Anna");expect(af,"Anna joined")
+          b,bf=connect("Ivan");expect(af,"Ivan joined");expect(bf,"Ivan joined")
+          a.sendall("Привет!\n".encode());expect(bf,"Anna: Привет!")
+          b.sendall(b"/users\n");expect(bf,"Online: 2")
+          b.sendall(b"/quit\n");expect(af,"Ivan left")
+          a.sendall(b"/quit\n");a.close();b.close()
+          print("PASS: concurrent clients, UTF-8, users, disconnect")
+          PY
+          cat server.log

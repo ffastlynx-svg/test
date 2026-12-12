@@ -1,0 +1,29 @@
+plugins { id 'java' }
+group = 'edu.practice'
+version = '1.0'
+repositories { mavenCentral() }
+java { sourceCompatibility = JavaVersion.VERSION_11; targetCompatibility = JavaVersion.VERSION_11 }
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+    implementation 'org.jfree:jfreechart:1.5.5'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.3'
+    compileOnly 'org.projectlombok:lombok:1.18.38'
+    annotationProcessor 'org.projectlombok:lombok:1.18.38'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.register('fatJar', Jar) {
+    archiveClassifier.set('all')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest { attributes 'Main-Class': 'FibonacciApp', 'Implementation-Title': 'Fibonacci', 'Implementation-Version': project.version }
+    from sourceSets.main.output
+    dependsOn configurations.runtimeClasspath
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+}
+tasks.named('assemble') { dependsOn tasks.named('fatJar') }
+tasks.named('clean') { delete 'measurements.json', 'fibonacci.png' }
+
+tasks.named('test') { useJUnitPlatform(); testLogging { events 'passed', 'failed', 'skipped' } }
+tasks.named('jar') { dependsOn tasks.named('test') }
+tasks.named('fatJar') { dependsOn tasks.named('test') }

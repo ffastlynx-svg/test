@@ -1,0 +1,6 @@
+Transaction unique identifier,Price,Date of Transfer,Postcode,Property Type,Old/New,Duration,PAON,SAON,Street,Locality,Town/City,District,County,PPD Category Type,Record Status
+test1,100000,1995-01-01,X,T,N,F,1,,Test,,LONDON,D,C,A,A
+test2,250000,1995-01-02,X,T,N,F,1,,Test,,LONDON,D,C,A,A
+test3,150000,1995-01-03,X,T,N,F,1,,Test,,CARDIFF,D,C,A,A
+test4,400000,2019-01-01,X,T,N,F,1,,Test,,LONDON,D,C,A,A
+test5,300000,2019-01-02,X,T,N,F,1,,Test,,CARDIFF,D,C,A,A

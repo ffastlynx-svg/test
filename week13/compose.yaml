@@ -1,0 +1,16 @@
+services:
+  primes:
+    build:
+      context: ..
+      dockerfile: week13/Dockerfile
+    image: yavu-week13:local
+    command: ["PrimeBenchmark", "30000", "4"]
+  prices:
+    image: yavu-week13:local
+    build:
+      context: ..
+      dockerfile: week13/Dockerfile
+    command: ["HousePrices", "/data/input.csv", "/out", "4"]
+    volumes:
+      - "${PRICE_CSV:-../week12/sample.csv}:/data/input.csv:ro"
+      - "./output:/out"
