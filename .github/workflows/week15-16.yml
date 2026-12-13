@@ -1,0 +1,58 @@
+name: Distributed prices verification
+on:
+  push:
+    paths:
+      - 'week15-16/**'
+      - '.github/workflows/week15-16.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: week15-16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and verify control data
+        run: |
+          bash build.sh
+          bash -n cluster.sbatch
+          python3 make_sample.py sample.zip
+          python3 run_local.py sample.zip sample-out sample-logs --workers 3
+          python3 verify.py sample.zip sample-out | tee sample-logs/reference.log
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('wrong.zip','w') as z:z.writestr('different.csv','bad')
+          PY
+          python3 run_local.py sample.zip rejected-out rejected-logs --workers 3 --bad-worker-archive wrong.zip
+      - name: Process original Kaggle archive
+        run: |
+          curl -fL --retry 2 --max-time 240 'https://www.kaggle.com/api/v1/datasets/download/dmaso01dsta/house-price-data-england-wales-1995-to-2019' -o estate.zip
+          python3 run_local.py estate.zip real-out real-logs --workers 3
+          python3 verify.py estate.zip real-out | tee real-logs/reference.log
+          test "$(find real-out -name 'year-*.png' | wc -l)" -eq 25
+          test "$(find real-out -name 'city-*.png' | wc -l)" -eq 10
+      - name: Archive source
+        if: always()
+        run: |
+          cd ..
+          git archive --format=zip -o week15-16/Code15-16.zip HEAD week15-16
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: distributed-results
+          path: |
+            week15-16/Code15-16.zip
+            week15-16/build/app.jar
+            week15-16/sample-out
+            week15-16/sample-logs
+            week15-16/rejected-logs
+            week15-16/real-out
+            week15-16/real-logs
